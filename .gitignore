@@ -1,0 +1,18 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Ambiente virtual
+.venv/
+
+# Segredos e configuração local
+.env
+
+# Banco local (caso você use SQLite como plano B)
+*.db
+
+# Editor / sistema
+.vscode/
+.idea/
+.DS_Stores
