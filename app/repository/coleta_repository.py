@@ -81,3 +81,4 @@ class ColetaRepository:
          if coleta is None:
             return False
          session.delete(coleta)
+         return True
