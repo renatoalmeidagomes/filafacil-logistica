@@ -26,3 +26,8 @@ def get_session() -> Iterator[Session]:
       raise                # não engole o erro: quem chamou decide o que fazer
    finally:
       session.close()      # Devolve a conexão ao pool
+
+def criar_tabelas() -> None:
+   """Garante que as tabelas existam. Idempotente: pode rodar a cada partida."""
+   from app.models import Base  # importa os modelos, registrando-os no catálogo
+   Base.metadata.create_all(engine)      
