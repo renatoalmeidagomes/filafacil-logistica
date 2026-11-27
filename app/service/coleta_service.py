@@ -90,3 +90,9 @@ class ColetaService:
    def remover(self, coleta_id: int) -> None:
       if not self._repo.remover(coleta_id):
          raise ColetaNaoEncontrada(coleta_id)
+
+   def buscar(self, coleta_id: int) -> ColetaOut:
+      coleta = self._repo.buscar_por_id(coleta_id)
+      if coleta is None:
+         raise ColetaNaoEncontrada(coleta_id)
+      return ColetaOut.model_validate(coleta)
