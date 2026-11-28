@@ -1,6 +1,8 @@
 # FilaFácil Logística — Pickup Management CLI
 
-> 🇧🇷 Projeto do case **"Banco de Dados Básico"** da Escola Mundo Dev. A documentação está em inglês por decisão de carreira; dúvidas em português são bem-vindas.
+🇺🇸 **English** · 🇧🇷 [Português](README.pt-BR.md)
+
+> Project for the **"Banco de Dados Básico"** (Basic Databases) case study from Escola Mundo Dev.
 
 ![Python](https://img.shields.io/badge/Python-3.12-blue)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-336791)
@@ -288,6 +290,10 @@ Known limitations:
 - Publish domain events with the **Outbox pattern**
 - Use `ColetaCreate.model_json_schema()` as a **tool definition for an LLM agent**
 - Replace the timing decorator with **OpenTelemetry** spans and build Grafana dashboards
+
+## License
+
+Distributed under the MIT License. See [LICENSE](LICENSE).
 
 ## Author
 
