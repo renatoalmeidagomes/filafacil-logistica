@@ -1,9 +1,13 @@
+import logging
+
 from pydantic import ValidationError
 
 from app.models.enums import Prioridade, Status
 from app.repository import ColetaRepository
 from app.service.exceptions import ColetaNaoEncontrada, DadosInvalidos, TransicaoInvalida
 from app.service.schemas import ColetaCreate, ColetaOut
+
+logger = logging.getLogger(__name__)
 
 # Máquina de estados: estado atual → destinos permitidos
 TRANSICOES: dict[Status, set[Status]] = {
@@ -44,6 +48,8 @@ class ColetaService:
       try:
          entrada = ColetaCreate.model_validate(dados)
       except ValidationError as erro:
+         campos = sorted({str(e["loc"][0]) for e in erro.errors()})
+         logger.warning("cadastro_recusado", extra={"campos": campos}) 
          raise DadosInvalidos(_traduzir(erro)) from erro
       coleta = self._repo.adicionar(**entrada.model_dump())
       return ColetaOut.model_validate(coleta)
@@ -71,6 +77,7 @@ class ColetaService:
    def atualizar_status(self, coleta_id: int, novo_status: Status) -> ColetaOut:
       coleta = self._repo.buscar_por_id(coleta_id)
       if coleta is None:
+         logger.warning("coleta_nao_encontrada", extra={"coleta_id": coleta_id, "acao": "atualizar_status"})
          raise ColetaNaoEncontrada(coleta_id)
 
       if coleta.status == novo_status:               # idempotente: nada a fazer
@@ -78,18 +85,23 @@ class ColetaService:
 
       permitidos = TRANSICOES[coleta.status]
       if novo_status not in permitidos:
+         logger.warning("transicao_recusada", extra={ "coleta_id": coleta_id, "de": coleta.status.value, "para": novo_status.value})
          raise TransicaoInvalida(
                coleta.status.value, novo_status.value, sorted(s.value for s in permitidos)
          )
-
+      
+      de = coleta.status.value
       atualizada = self._repo.atualizar_status(coleta_id, novo_status)
       if atualizada is None:                         # removida entre a busca e a atualização
          raise ColetaNaoEncontrada(coleta_id)
+      logger.info("status_atualizado", extra={"coleta_id": coleta_id, "de": de, "para": novo_status.value})
       return ColetaOut.model_validate(atualizada)
 
    def remover(self, coleta_id: int) -> None:
       if not self._repo.remover(coleta_id):
+         logger.warning("coleta_nao_encontrada", extra={"coleta_id": coleta_id, "acao": "remover"})
          raise ColetaNaoEncontrada(coleta_id)
+      logger.info("coleta_removida", extra={"coleta_id": coleta_id}) 
 
    def buscar(self, coleta_id: int) -> ColetaOut:
       coleta = self._repo.buscar_por_id(coleta_id)

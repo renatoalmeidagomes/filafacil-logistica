@@ -1,3 +1,5 @@
+import logging
+
 from enum import Enum
 from typing import TypeVar
 
@@ -6,6 +8,7 @@ from app.service import TRANSICOES, ColetaOut, ColetaService, ErroDominio
 
 E = TypeVar("E", bound=Enum)
 
+logger = logging.getLogger(__name__)
 
 class EntradaInvalida(Exception):
    """Erro de digitação na interface (opção fora da lista, id não numérico)."""
@@ -83,13 +86,14 @@ class ColetaController:
                continue
 
          try:
-               acao[1]()
+            acao[1]()
          except (ErroDominio, EntradaInvalida) as erro:      # erros esperados
-               print(f"❌ {erro}")
+            print(f"❌ {erro}")
          except KeyboardInterrupt:                           # Ctrl+C no meio da ação
-               print("\n↩️  Operação cancelada.")
+            print("\n↩️  Operação cancelada.")
          except Exception as erro:                           # inesperados: o menu sobrevive
-               print(f"⚠️  Erro inesperado ({type(erro).__name__}): {erro}")
+            logger.exception("erro_inesperado", extra={"opcao": opcao})   # ← traceback no log
+            print(f"⚠️  Erro inesperado ({type(erro).__name__}). Detalhes registrados em logs/filafacil.log")
 
    # ---------- ações ----------
 
