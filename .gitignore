@@ -16,3 +16,6 @@ __pycache__/
 .vscode/
 .idea/
 .DS_Stores
+
+# Logs da aplicação
+logs/

@@ -1,4 +1,5 @@
 import pytest
+import logging
 
 from app.models.enums import Prioridade, Status
 from app.service import TRANSICOES, ColetaNaoEncontrada, DadosInvalidos, TransicaoInvalida
@@ -119,3 +120,23 @@ def test_filtrar_combinado_aplica_todos_os_criterios(service):
    alvo = service.cadastrar({**VALIDO, "nome_cliente": "Silva & Filhos", "prioridade": "alta"})
    resultado = service.filtrar(nome="silva", prioridade=Prioridade.ALTA)
    assert [c.id for c in resultado] == [alvo.id]
+
+def test_cadastro_recusado_registra_campos_e_nao_dados_pessoais(service, caplog):
+   with caplog.at_level(logging.WARNING, logger="app"):
+      with pytest.raises(DadosInvalidos):
+         service.cadastrar({**VALIDO, "nome_cliente": "", "quantidade_pacotes": 0})
+
+   registro = next(r for r in caplog.records if r.getMessage() == "cadastro_recusado")
+   assert registro.campos == ["nome_cliente", "quantidade_pacotes"]
+   assert "Rua das Flores" not in str(vars(registro))      # o endereço NÃO pode estar no log
+
+
+def test_transicao_recusada_registra_de_e_para(service, repo_falso, caplog):
+   coleta = service.cadastrar(VALIDO)
+   repo_falso.atualizar_status(coleta.id, Status.COLETADA)
+   with caplog.at_level(logging.WARNING, logger="app"):
+      with pytest.raises(TransicaoInvalida):
+         service.atualizar_status(coleta.id, Status.PENDENTE)
+
+   registro = next(r for r in caplog.records if r.getMessage() == "transicao_recusada")
+   assert (registro.de, registro.para) == ("coletada", "pendente")   
